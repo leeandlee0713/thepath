@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createBackend,columnFromRow,readableError} from '../src/backend.js';
+const row={id:'10000000-0000-4000-8000-000000000001',status:'published',version:2,created_at:'2026-12-09T00:00:00Z',updated_at:'2026-12-09T01:00:00Z',published_at:'2026-12-09T01:00:00Z',doc:{title:'공개 칼럼',id:'untrusted-content-id',status:'draft'}};
+test('authoritative database fields override payload and both RPC response shapes work',()=>{for(const value of [row,[row]]){const c=columnFromRow(value);assert.equal(c.id,row.id);assert.equal(c.status,'published');assert.equal(c._version,2);}assert.throws(()=>columnFromRow([]));});
+test('server errors do not return a fake successful save',async()=>{const b=createBackend({rpc:async()=>({data:null,error:{message:'THEPATH_CONFLICT'}})});await assert.rejects(()=>b.save({id:row.id},1),/다른 기기/);});
+test('save strips internal version and passes atomic revision preconditions',async()=>{let call;const b=createBackend({rpc:async(name,args)=>{call={name,args};return {data:[row],error:null};}});const saved=await b.save({id:row.id,_version:1,title:'내용'},1,'10000000-0000-4000-8000-000000000002',4);assert.equal(saved._version,2);assert.equal(call.name,'thepath_save_column');assert.equal(call.args.p_expected_version,1);assert.equal(call.args.p_draft_version,4);assert.ok(!('_version' in call.args.p_doc));});
+test('invalid credentials and unconfirmed email have actionable messages',()=>{assert.match(readableError({message:'Invalid login credentials'}),/비밀번호/);assert.match(readableError({message:'Email not confirmed'}),/확인 링크/);});
