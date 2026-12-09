@@ -1,0 +1,13 @@
+{
+  "name": "thepath",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "THE PATH — 생각의 길을 내는 칼럼 매거진",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "build": "npm run check && node scripts/build.mjs",
+    "dev": "python3 -m http.server 3000 --bind 0.0.0.0 --directory ."
+  }
+}
