@@ -29,7 +29,14 @@ export function createRichEditor({blocks,onChange,compress,onBusy,onError}){
  appendBody(body,blocks);let saved=null;
  function remember(){const selection=window.getSelection();if(selection?.rangeCount&&body.contains(selection.anchorNode)&&body.contains(selection.focusNode)){saved=selection.getRangeAt(0).cloneRange();if(typeof document.queryCommandState==='function')bold.setAttribute('aria-pressed',String(document.queryCommandState('bold')));}}
  function restore(){body.focus();const selection=window.getSelection();if(!saved||!body.contains(saved.commonAncestorContainer)){saved=document.createRange();saved.selectNodeContents(body);saved.collapse(false);}selection.removeAllRanges();selection.addRange(saved);}
- const changed=()=>{onChange(readBody(body));remember();};
+ const removeImage=document.createElement('button');removeImage.type='button';removeImage.textContent='X';removeImage.className='image-remove body-image-remove';removeImage.setAttribute('aria-label','본문 이미지 삭제');removeImage.hidden=true;
+ let selectedImage=null;
+ function hideImageTools(){selectedImage?.classList.remove('image-selected');selectedImage=null;removeImage.hidden=true;}
+ function placeImageTools(){if(!selectedImage?.isConnected){hideImageTools();return;}const imageRect=selectedImage.getBoundingClientRect(),wrapRect=wrap.getBoundingClientRect();removeImage.style.left=Math.max(0,Math.min(wrapRect.width-38,imageRect.right-wrapRect.left-38))+'px';removeImage.style.top=Math.max(0,imageRect.top-wrapRect.top+4)+'px';}
+ body.addEventListener('click',e=>{hideImageTools();if(e.target.tagName==='IMG'){selectedImage=e.target;selectedImage.classList.add('image-selected');removeImage.hidden=false;placeImageTools();}});
+ removeImage.addEventListener('mousedown',e=>e.preventDefault());removeImage.addEventListener('click',()=>{if(!selectedImage?.isConnected)return;const range=document.createRange();range.setStartBefore(selectedImage);range.collapse(true);selectedImage.remove();hideImageTools();saved=range;restore();changed();});
+ const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{if(!wrap.isConnected){resize.disconnect();return;}if(selectedImage)placeImageTools();});resize?.observe(body);
+ const changed=()=>{hideImageTools();onChange(readBody(body));remember();};
  body.addEventListener('input',changed);for(const event of ['keyup','mouseup','focusout'])body.addEventListener(event,remember);
  function command(name,value){restore();document.execCommand(name,false,value);changed();bold.setAttribute('aria-pressed',String(document.queryCommandState('bold')));}
  function selector(label,options,action){const box=document.createElement('label');box.textContent=label;const select=document.createElement('select');select.setAttribute('aria-label',label);for(const[value,text]of options){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}select.addEventListener('pointerdown',remember);select.addEventListener('change',()=>action(select.value));box.append(select);toolbar.append(box);return select;}
@@ -45,5 +52,5 @@ export function createRichEditor({blocks,onChange,compress,onBusy,onError}){
  }
  body.addEventListener('paste',e=>{e.preventDefault();remember();const files=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(files.length){insertImages(files);return;}const text=e.clipboardData?.getData('text/plain')||'';if(text)command('insertText',text);else onError('이미지를 복사한 뒤 다시 붙여넣어 주세요.');});
  body.addEventListener('dragover',e=>{e.preventDefault();});body.addEventListener('drop',e=>{e.preventDefault();const files=[...(e.dataTransfer?.files||[])].filter(f=>f.type.startsWith('image/'));if(files.length){const range=document.caretRangeFromPoint?.(e.clientX,e.clientY);if(range&&body.contains(range.startContainer))saved=range;insertImages(files);}});
- wrap.append(toolbar,body);return wrap;
+ wrap.append(toolbar,body,removeImage);return wrap;
 }
