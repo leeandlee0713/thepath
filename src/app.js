@@ -149,12 +149,12 @@ function archive(){
  const rows=published();if(!rows.length){main.append(empty('아직 발행된 칼럼이 없습니다.','발행된 글이 이곳에 쌓입니다.'));return;}add(main,el('p','page-lead',rows.length+'편의 칼럼'),grid(rows));
 }
 function article(c,preview=false){
- const art=el('article'),head=el('header','article-head reader-inner'),meta=el('div','article-meta');add(meta,el('span','tag',categoryName(c.category)[0]),el('span','','칼럼'),el('time','',date(c.publishedAt||c.updatedAt||now())));
- const ab=el('div','author-box'),ac=el('div','author-copy');add(ac,el('strong','',c.author||'필자 이름'),c.authorBio?el('p','',c.authorBio):null);add(ab,el('span','avatar',Array.from(c.author||'글')[0]),ac);
- add(head,meta,el('h1','article-title',c.title||(preview?'제목을 입력해 주세요':'')),ab);art.append(head);
+ const art=el('article','column-article'),head=el('header','article-head reader-inner'),meta=el('div','article-meta');add(meta,el('span','tag',categoryName(c.category)[0]),el('span','','칼럼'),el('time','',date(c.publishedAt||c.updatedAt||now())));
+ const ab=el('footer','author-box article-author reader-inner'),ac=el('div','author-copy');add(ac,el('strong','',c.author||'필자 이름'),c.authorBio?el('p','',c.authorBio):null);add(ab,el('span','avatar',Array.from(c.author||'글')[0]),ac);
+ add(head,meta,el('h1','article-title',c.title||(preview?'제목을 입력해 주세요':'')));art.append(head);
  if(validImage(c.cover.src)){const fig=el('figure','wide-figure');add(fig,safeImage(c.cover.src,c.cover.grayscale?'mono':'',c.cover.caption||c.title,c.cover.posWide));const cap=[c.cover.caption,c.cover.credit&&'출처: '+c.cover.credit].filter(Boolean).join(' · ');if(cap)fig.append(el('figcaption','',cap));art.append(fig);}
  const body=el('div','article-body reader-inner');appendBody(body,c.blocks,c.cover.grayscale);
- if(!body.childNodes.length&&preview)body.append(el('p','muted','본문을 작성하면 이곳에 표시됩니다.'));art.append(body);
+ if(!body.childNodes.length&&preview)body.append(el('p','muted','본문을 작성하면 이곳에 표시됩니다.'));art.append(body,ab);
  return art;
 }
 function reader(id){
