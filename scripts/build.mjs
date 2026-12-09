@@ -5,6 +5,7 @@ await rm(dist,{recursive:true,force:true});
 await mkdir(new URL('assets/',dist),{recursive:true});
 await build({entryPoints:['src/app.js'],outfile:'dist/assets/app.js',bundle:true,format:'esm',target:'es2022',minify:true});
 await copyFile(new URL('src/styles.css',root),new URL('assets/styles.css',dist));
+await copyFile(new URL('src/editorial.css',root),new URL('assets/editorial.css',dist));
 await copyFile(new URL('index.html',root),new URL('index.html',dist));
 await writeFile(new URL('.nojekyll',dist),'');
 console.log('Built THE PATH with server publishing for GitHub Pages.');

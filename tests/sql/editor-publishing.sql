@@ -3,21 +3,29 @@
 begin;
 select set_config('thepath.test_user',gen_random_uuid()::text,true);
 do $$
-declare approved_email text;
+declare approved_email text; existing_id uuid;
 begin
  select email into approved_email from private.thepath_admins where active limit 1;
  if approved_email is null then raise exception 'Configure an approved administrator first'; end if;
- insert into auth.users(id,email,aud,role,raw_app_meta_data,raw_user_meta_data)
- values(current_setting('thepath.test_user')::uuid,approved_email,'authenticated','authenticated','{}','{}');
+ select id into existing_id from auth.users where lower(email)=approved_email;
+ if existing_id is not null then
+  if not exists(select 1 from auth.users where id=existing_id and email_confirmed_at is not null) then raise exception 'Confirm the approved administrator email first'; end if;
+  perform set_config('thepath.test_user',existing_id::text,true);
+  perform set_config('thepath.test_created','false',true);
+ else
+  insert into auth.users(id,email,aud,role,raw_app_meta_data,raw_user_meta_data)
+  values(current_setting('thepath.test_user')::uuid,approved_email,'authenticated','authenticated','{}','{}');
+  perform set_config('thepath.test_created','true',true);
+ end if;
 end;
 $$;
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('thepath.test_user'),'role','authenticated')::text,true);
 set local role authenticated;
 do $$ begin
- if public.thepath_editor_access() then raise exception 'Unconfirmed email was accepted'; end if;
+ if current_setting('thepath.test_created')='true' and public.thepath_editor_access() then raise exception 'Unconfirmed email was accepted'; end if;
 end $$;
 reset role;
-update auth.users set email_confirmed_at=now() where id=current_setting('thepath.test_user')::uuid;
+update auth.users set email_confirmed_at=now() where id=current_setting('thepath.test_user')::uuid and current_setting('thepath.test_created')='true';
 set local role authenticated;
 do $$
 declare c jsonb; saved public.thepath_columns; rev public.thepath_columns; original_id uuid:=gen_random_uuid(); revision_id uuid:=gen_random_uuid();
