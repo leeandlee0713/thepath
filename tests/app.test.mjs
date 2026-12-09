@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 const html=await readFile('index.html','utf8');
-const source=(await readFile('src/app.js','utf8')).replace("import {backend} from './backend.js';","const backend=window.testBackend;");
+const richSource=(await readFile('src/rich-editor.js','utf8')).replaceAll('export function','function');
+const source=richSource+'\n'+(await readFile('src/app.js','utf8')).replace("import {createRichEditor,appendBody} from './rich-editor.js';",'').replace("import {backend} from './backend.js';","const backend=window.testBackend;");
 const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
 function doc(id,status='published'){return {id,status,category:'politics',title:'공개 칼럼',summary:'함께 읽는 글',author:'관리자',authorBio:'소개',cover:{src:image,grayscale:true,posCard:'center',posWide:'center'},tags:['정치'],blocks:[{type:'p',text:'서버에 저장된 본문'}],createdAt:'2026-12-09T00:00:00Z',updatedAt:'2026-12-09T00:00:00Z',publishedAt:status==='published'?'2026-12-09T00:00:00Z':null,_version:1,ownerId:'admin'};}
 const tick=()=>new Promise(r=>setTimeout(r,30));

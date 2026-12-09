@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 const html=await readFile('index.html','utf8');
 assert.match(html,/<html lang="ko">/);
 assert.match(html,/<title>THE PATH/);
-for(const file of ['src/app.js','src/backend.js','src/config.js'])execFileSync(process.execPath,['--check',file]);
+for(const file of ['src/app.js','src/backend.js','src/config.js','src/rich-editor.js'])execFileSync(process.execPath,['--check',file]);
 for(const[,url]of html.matchAll(/(?:href|src)="([^"]+)"/g))assert.ok(!url.startsWith('/'),`Root asset path: ${url}`);
 const config=await readFile('src/config.js','utf8');
 assert.match(config,/sb_publishable_/);
