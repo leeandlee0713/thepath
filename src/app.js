@@ -10,6 +10,7 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const add=(n,...children)=>{children.flat().filter(Boolean).forEach(c=>n.append(c));return n;};
 const link=(text,href,cls='')=>{const a=el('a',cls,text);a.href=href;return a;};
 const button=(text,fn,cls='')=>{const b=el('button',cls,text);b.type='button';if(fn)b.addEventListener('click',fn);return b;};
+const searchGlyph=()=>{const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','glyph');for(const [tag,attrs]of[['circle',{cx:11,cy:11,r:7}],['path',{d:'m20 20-3.5-3.5'}]]){const n=document.createElementNS(ns,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);svg.append(n);}return svg;};
 const uid=()=>globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});
 const now=()=>new Date().toISOString(), count=s=>Array.from(s||'').length;
 const date=s=>{const d=new Date(s);return Number.isNaN(+d)?'':new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(d).replaceAll('-','.');};
@@ -35,7 +36,7 @@ function downloadData(value,name){const blob=new Blob([JSON.stringify(value,null
 async function accountChanged(){try{const next=await backend.access();const identityChanged=next.user?.id!==account.user?.id,changed=identityChanged||next.role!==account.role;account=next;if(changed){if(identityChanged||!canWrite()){if(editor?.dirty)downloadData([cleanData(editor.data)],'THE-PATH-unsaved.json');editor=null;}records=[];await refreshRecords(false,true);await route(true);}}catch(e){storageProblem=e.message;header();}}
 function loginPage(){
  const main=$('#main');
- add(main,el('div','section-kicker','YOUR ACCOUNT'),el('h1','page-title','로그인 · 회원가입'));
+ add(main,el('h1','page-title','로그인 · 회원가입'));
  if(account.user){
   add(main,el('p','page-lead',account.user.email||''),el('p','notice',roleLabel(account.role)+(canWrite()?' 계정으로 로그인했습니다.':'으로 로그인했습니다. 관리자가 칼럼니스트로 지정하면 글을 쓸 수 있습니다.')));
   const actions=el('div','row');if(canWrite())actions.append(link('칼럼 쓰기','#/write','btn primary'));if(isAdmin())actions.append(link('관리자 기능','#/admin','btn'));actions.append(button('로그아웃',logout));main.append(actions);return;
@@ -60,7 +61,7 @@ function loginPage(){
 }
 async function adminPage(){
  const main=$('#main');if(!isAdmin()){add(main,el('h1','page-title','관리자 전용 페이지'),el('p','page-lead','가입자 권한은 관리자만 설정할 수 있습니다.'),link('홈으로','#/','btn'));return;}
- add(main,el('div','section-kicker','ADMINISTRATION'),el('h1','page-title','관리자 기능'),el('p','page-lead','가입자를 칼럼니스트로 지정하거나 일반 회원으로 변경합니다. 칼럼니스트는 자신의 칼럼만 작성·발행·관리할 수 있습니다.'));
+ add(main,el('h1','page-title','관리자 기능'),el('p','page-lead','가입자를 칼럼니스트로 지정하거나 일반 회원으로 변경합니다. 칼럼니스트는 자신의 칼럼만 작성·발행·관리할 수 있습니다.'));
  const form=el('form','member-search'),input=el('input'),label=el('label','','가입자 이메일 검색');input.type='search';input.id='member-search';input.maxLength=100;input.placeholder='이메일로 검색';label.htmlFor=input.id;const submit=button('검색');submit.type='submit';add(form,label,input,submit);
  const status=el('p','member-status'),list=el('div','member-list'),pagination=el('div','row');status.setAttribute('role','status');add(main,form,status,list,pagination);
  let offset=0,request=0;
@@ -84,20 +85,20 @@ function published(category){return records.filter(c=>c.status==='published'&&(!
 function header(){
  const h=$('#header');h.replaceChildren();
  const top=el('div','edition-bar'),meta=el('p','edition-meta');
- const today=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date());
- add(meta,el('span','','AN INDEPENDENT PLATFORM FOR ESSAYS & OPINION'),el('span','edition-place','SEOUL · '+today.toUpperCase()));
+ const today=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',weekday:'long',month:'long',day:'numeric',year:'numeric'}).format(new Date());
+ add(meta,el('span','edition-date',today),el('span','edition-place','서울'));
  const nav=el('nav','utility-nav');nav.setAttribute('aria-label','주 메뉴');
- add(nav,link('ABOUT','#/about'),link('OUR WRITERS / 필진','#/authors'),link('ARCHIVE','#/archive'));
+ add(nav,link('소개','#/about'),link('필진','#/authors'),link('아카이브','#/archive'));
  if(canWrite())add(nav,link('칼럼 쓰기','#/write','write-link'),link('임시저장','#/drafts'));
  if(isAdmin())nav.append(link('관리자 기능','#/admin','admin-link'));
- add(nav,button('SEARCH',searchModal,'text-button'));
+ const search=button('검색',searchModal,'text-button search-link');search.prepend(searchGlyph());nav.append(search);
  if(account.user)add(nav,link(roleLabel(account.role),'#/login','account-link'),button('로그아웃',logout,'text-button'));else nav.append(link('로그인 / 가입','#/login'));
  add(top,meta,nav);
- const masthead=el('div','newspaper-masthead');add(masthead,link('THE PATH','#/','newspaper-title'),el('p','','생각의 궤적, 우리가 쓰는 길'),el('span','masthead-english','AN INDEPENDENT PLATFORM FOR ESSAYS & OPINION'));
+ const masthead=el('div','newspaper-masthead');add(masthead,link('THE PATH','#/','newspaper-title'),el('p','','생각의 궤적, 우리가 쓰는 길'),el('span','masthead-english','An independent platform for essays & opinion'));
  add(h,top,masthead,categoryBar(location.hash.match(/^#\/category\/([^?]+)/)?.[1]||''));
 }
 function footer(){
- const f=$('#footer');f.replaceChildren();add(f,add(el('div','footer-brand'),link('THE PATH','#/','logo'),el('p','','생각의 궤적, 우리가 쓰는 길')),add(el('div','footer-right'),add(el('nav','footer-links'),link('ABOUT','#/about'),link('OUR WRITERS','#/authors'),link('THE ARCHIVE','#/archive')),el('p','copyright','© '+new Date().getFullYear()+' THE PATH')));
+ const f=$('#footer');f.replaceChildren();add(f,add(el('div','footer-brand'),link('THE PATH','#/','logo'),el('p','','생각의 궤적, 우리가 쓰는 길')),add(el('div','footer-right'),add(el('nav','footer-links'),link('소개','#/about'),link('필진','#/authors'),link('아카이브','#/archive')),el('p','copyright','© '+new Date().getFullYear()+' THE PATH')));
 }
 function categoryBar(selected=''){
  const bar=el('nav','newspaper-categories');bar.setAttribute('aria-label','칼럼 카테고리');
@@ -106,8 +107,8 @@ function categoryBar(selected=''){
 function empty(title,sub,cta,href){const box=el('section','empty-state');add(box,el('span','empty-mark','＋'),el('h2','',title),sub?el('p','',sub):null,cta?link(cta,href,'btn primary'):null);return box;}
 function card(c,preview=false){
  const a=el('article','card'),meta=el('div','card-meta');add(meta,el('time','',date(c.publishedAt||c.updatedAt||now())),el('span','tag',categoryName(c.category)[0]));
- let img=validImage(c.cover.src)?safeImage(c.cover.src,'cover'+(c.cover.grayscale?' mono':''),c.cover.caption||c.title,c.cover.posCard):el('div','preview-placeholder','대표 이미지');
- if(preview)a.append(meta,img);else{const photo=link('','#/column/'+c.id,'card-image');photo.setAttribute('aria-label',c.title+' 읽기');img.loading='lazy';photo.append(img);add(a,meta,photo);}
+ const hasImage=validImage(c.cover.src);let img=hasImage?safeImage(c.cover.src,'cover'+(c.cover.grayscale?' mono':''),c.cover.caption||c.title,c.cover.posCard):el('div','preview-placeholder','대표 이미지');
+ if(preview)a.append(meta,img);else if(!hasImage)a.append(meta);else{const photo=link('','#/column/'+c.id,'card-image');photo.setAttribute('aria-label',c.title+' 읽기');img.loading='lazy';photo.append(img);add(a,meta,photo);}
  const title=el('h2');title.append(preview?el('span','',c.title||'제목을 입력해 주세요'):link(c.title,'#/column/'+c.id));
  add(a,title,el('div','card-byline','글 '+(c.author||'필자')));return a;
 }
@@ -118,34 +119,34 @@ function writerSummary(){
 }
 function editorialSidebar(){
  const aside=el('aside','editorial-sidebar');aside.setAttribute('aria-label','필진과 아카이브');
- const writers=el('section','sidebar-panel');add(writers,el('h2','','THE PATH WRITERS / 필진'));
+ const writers=el('section','sidebar-panel');add(writers,el('h2','','필진'));
  const list=writerSummary().slice(0,6);
  if(!list.length)writers.append(el('p','muted','아직 소개할 필진이 없습니다.'));
  else{const grid=el('div','writer-mini-grid');for(const w of list){const a=link('','#/search?author='+encodeURIComponent(w.name),'writer-mini');add(a,el('span','writer-initial',Array.from(w.name)[0]),add(el('span'),el('strong','',w.name),el('small','',w.bio||'칼럼니스트')));grid.append(a);}writers.append(grid);}
  aside.append(writers);
- if(canWrite()){const write=el('section','sidebar-panel write-panel');add(write,el('h2','','WRITE ON THE PATH'),link('칼럼 쓰기','#/write','btn primary'));aside.append(write);}
- const archiveBox=el('section','sidebar-panel');add(archiveBox,el('h2','','THE ARCHIVE / 아카이브'),el('p','archive-count',String(published().length).padStart(2,'0')),link('전체 칼럼 보기 →','#/archive','archive-link'));aside.append(archiveBox);
+ if(canWrite()){const write=el('section','sidebar-panel write-panel');add(write,el('h2','','새 칼럼'),link('칼럼 쓰기','#/write','btn primary'));aside.append(write);}
+ const archiveBox=el('section','sidebar-panel');const total=add(el('p','archive-count'),el('strong','',String(published().length)),el('span','','편 발행'));add(archiveBox,el('h2','','아카이브'),total,link('전체 칼럼 보기 →','#/archive','archive-link'));aside.append(archiveBox);
  return aside;
 }
 function home(category){
  const main=$('#main'),cat=CATS[category];
- if(cat)add(main,add(el('div','category-heading'),el('span','section-kicker','THE PATH / '+cat[1]),el('h1','page-title',cat[0])));
+ if(cat){const list=published(category),latest=list[0]?date(list[0].publishedAt):'';add(main,add(el('header','category-heading'),add(el('div','category-name'),el('h1','page-title',cat[0]),el('span','category-english',cat[1].charAt(0)+cat[1].slice(1).toLowerCase())),el('p','category-count',loading?'':'칼럼 '+list.length+'편'+(latest?' · 최근 발행 '+latest:''))));}
  if(loading){main.append(el('p','notice','칼럼을 불러오는 중입니다.'));return;}
  if(storageProblem){main.append(button('다시 불러오기',()=>refreshRecords()));return;}
  const columns=published(category),layout=el('div','editorial-layout'),lead=el('section','lead-column'),feed=el('section','column-feed');
- add(lead,el('h2','section-kicker',cat?cat[1]:'LEAD COLUMN'));
- if(columns.length){const c=columns[0],title=el('h3','lead-title');title.append(link(c.title,'#/column/'+c.id));add(lead,title,el('p','lead-byline',c.author+' · '+minutes(c)+' MIN READ · '+date(c.publishedAt)));
+ add(lead,el('h2','section-kicker','대표 칼럼'));
+ if(columns.length){const c=columns[0],title=el('h3','lead-title');title.append(link(c.title,'#/column/'+c.id));add(lead,title,el('p','lead-byline','글 '+c.author+' · '+minutes(c)+'분 분량 · '+date(c.publishedAt)));
   if(validImage(c.cover.src)){const photo=link('','#/column/'+c.id,'lead-image');photo.setAttribute('aria-label',c.title+' 읽기');photo.append(safeImage(c.cover.src,c.cover.grayscale?'mono':'',c.cover.caption||c.title,c.cover.posWide));lead.append(photo);}
-  add(lead,el('p','lead-summary',c.summary),link('칼럼 읽기 →','#/column/'+c.id,'read-more'));
+  add(lead,c.summary?el('p','lead-summary',c.summary):null,link('칼럼 읽기 →','#/column/'+c.id,'read-more'));
  }else{add(lead,el('h3','lead-title empty-title','아직 발행된 칼럼이 없습니다.'),el('p','empty-deck','새로운 글이 발행되면 이곳에서 만날 수 있습니다.'),add(el('div','unwritten-page'),el('span','page-mark','THE PATH'),el('span','','첫 번째 페이지를 기다립니다.')));}
- add(feed,el('h2','section-kicker','COLUMNS & ESSAYS'));
- if(columns.length>1){for(const c of columns.slice(1,7)){const item=el('article','feed-item'),title=el('h3');title.append(link(c.title,'#/column/'+c.id));add(item,title,el('p','feed-meta',c.author+' · '+categoryName(c.category)[1]+' · '+minutes(c)+' MIN READ'),el('p','',c.summary));feed.append(item);}}
+ add(feed,el('h2','section-kicker','칼럼과 에세이'));
+ if(columns.length>1){columns.slice(1,7).forEach((c,i)=>{const item=el('article','feed-item'),title=el('h3');title.append(link(c.title,'#/column/'+c.id));add(item,el('span','feed-no',String(i+2).padStart(2,'0')),add(el('div','feed-copy'),title,el('p','feed-meta',[c.author,cat?null:categoryName(c.category)[0],minutes(c)+'분 분량'].filter(Boolean).join(' · ')),c.summary?el('p','feed-summary',c.summary):null));feed.append(item);});}
  else add(feed,el('p','feed-empty',columns.length?'다음 칼럼을 기다립니다.':'아직 등록된 글이 없습니다.'),el('div','empty-rules'));
  add(layout,lead,feed,editorialSidebar());main.append(layout);
- if(columns.length>7)add(main,sectionHead('MORE COLUMNS'),grid(columns.slice(7)));
+ if(columns.length>7)add(main,sectionHead('더 읽을 칼럼'),grid(columns.slice(7)));
 }
 function archive(){
- const main=$('#main');add(main,el('div','section-kicker','THE ARCHIVE'),el('h1','page-title','아카이브'));
+ const main=$('#main');add(main,el('h1','page-title','아카이브'));
  const rows=published();if(!rows.length){main.append(empty('아직 발행된 칼럼이 없습니다.','발행된 글이 이곳에 쌓입니다.'));return;}add(main,el('p','page-lead',rows.length+'편의 칼럼'),grid(rows));
 }
 function article(c,preview=false){
@@ -159,7 +160,7 @@ function article(c,preview=false){
 }
 function reader(id){
  const c=records.find(c=>c.id===id&&c.status==='published');if(!c){notFound('칼럼을 찾을 수 없습니다.','주소를 확인해 주세요. 아직 공개하지 않았거나 삭제된 글일 수 있습니다.');return;}
- document.title=c.title+' — THE PATH';const bar=el('nav','reader-toolbar'),actions=el('div','row');add(actions,button('공유하기',()=>share(c)));if(canEdit(c))add(actions,link('수정','#/write/'+id,'btn'),button('삭제',()=>deleteColumn(c)));add(actions,link('✕ 닫기','#/','btn'));add(bar,link('← '+categoryName(c.category)[0]+' 칼럼 목록','#/category/'+c.category),actions);add($('#main'),bar,article(c));
+ document.title=c.title+' — THE PATH';const bar=el('nav','reader-toolbar'),actions=el('div','row');add(actions,button('공유하기',()=>share(c)));if(canEdit(c))add(actions,link('수정','#/write/'+id,'btn'),button('삭제',()=>deleteColumn(c)));add(actions,link('닫기','#/','btn'));add(bar,link('← '+categoryName(c.category)[0]+' 칼럼 목록','#/category/'+c.category),actions);add($('#main'),bar,article(c));
  const list=published(),i=list.findIndex(x=>x.id===id),prev=list[i+1],next=list[i-1];if(prev||next){const nav=el('nav','prev-next reader-inner');for(const [x,label]of[[prev,'← 이전 글'],[next,'다음 글 →']]){if(x){const a=link('','#/column/'+x.id);add(a,el('small','',label),el('strong','',x.title));nav.append(a);}else nav.append(el('span'));}$('#main').append(nav);}
  const related=published(c.category).filter(x=>x.id!==id).slice(0,3);if(related.length)add($('#main'),add(el('section','related'),sectionHead('함께 읽으면 좋은 칼럼'),grid(related)));
 }
@@ -169,7 +170,7 @@ function notFound(title='페이지를 찾을 수 없습니다.',sub='주소를 �
 function drafts(){if(!requireWriter())return;add($('#main'),el('h1','page-title','이어 쓰는 생각'),el('p','page-lead','아직 발행하지 않은 글을 이어서 써 보세요.'));$('#main').append(button('서버 원고 JSON 백업',()=>downloadData(records,'THE-PATH-backup.json')));const list=records.filter(c=>c.status==='draft'&&canEdit(c)).sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt));if(!list.length){$('#main').append(empty('임시저장한 칼럼이 없습니다.','이미지 한 장에서 새로운 글을 시작해 보세요.','칼럼 쓰기','#/write'));return;}list.forEach(c=>{const row=el('article','draft-item'),copy=el('div');add(copy,el('h2','',c.title||'제목 없는 칼럼'),el('p','',categoryName(c.category)[0]+' · '+date(c.updatedAt)+' · '+(c.sourceId?'발행본 수정 중':'임시저장')));add(row,copy,add(el('div','row'),link('이어 쓰기','#/write/'+c.id,'btn'),button('삭제',()=>deleteColumn(c))));$('#main').append(row);});}
 function authors(){add($('#main'),el('h1','page-title','서로 다른 시선'),el('p','page-lead','THE PATH의 길을 함께 만드는 필진입니다.'));const map=new Map();published().forEach(c=>{if(!map.has(c.author))map.set(c.author,{name:c.author,bio:c.authorBio,n:0});map.get(c.author).n++;});if(!map.size){$('#main').append(empty('아직 등록된 필진이 없습니다.','첫 칼럼을 발행하면 필자 정보가 이곳에 표시됩니다.',canWrite()?'첫 칼럼 쓰기':null,'#/write'));return;}const g=el('div','author-grid');map.forEach(a=>g.append(add(el('article','author-card'),el('div','avatar',Array.from(a.name)[0]),el('h2','',a.name),el('p','muted',a.bio),link('칼럼 '+a.n+'편 읽기','#/search?author='+encodeURIComponent(a.name),'btn'))));$('#main').append(g);}
 function about(){
- const main=$('#main');add(main,el('div','section-kicker','ABOUT THE PATH'),el('h1','page-title','생각의 궤적, 우리가 쓰는 길'),add(el('div','about-copy'),el('p','','THE PATH는 에세이와 의견을 담는 독립적인 글쓰기 플랫폼입니다.'),el('p','','발행된 칼럼은 누구나 읽을 수 있습니다. 글은 관리자와 지정된 칼럼니스트가 작성합니다.')));
+ const main=$('#main');add(main,el('h1','page-title','생각의 궤적, 우리가 쓰는 길'),add(el('div','about-copy'),el('p','','THE PATH는 에세이와 의견을 담는 독립적인 글쓰기 플랫폼입니다.'),el('p','','발행된 칼럼은 누구나 읽을 수 있습니다. 글은 관리자와 지정된 칼럼니스트가 작성합니다.')));
  if(canWrite())main.append(link('칼럼 쓰기','#/write','btn primary'));
 }
 function searchPage(params){const q=params.get('q')||'',author=params.get('author')||'';add($('#main'),el('h1','page-title',author?'필자의 칼럼':'칼럼 검색'),el('p','page-lead',author||'검색어: '+q),searchResults(q,author));}
