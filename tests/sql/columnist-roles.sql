@@ -11,7 +11,7 @@ insert into auth.users(id,email,aud,role,email_confirmed_at,raw_app_meta_data,ra
 select current_setting('thepath.admin_test')::uuid,email,'authenticated','authenticated',now(),'{}','{"app":"thepath"}' from private.thepath_admins where active and not exists(select 1 from auth.users where id=current_setting('thepath.admin_test')::uuid) limit 1;
 insert into auth.users(id,email,aud,role,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 select id::uuid,id||'@example.invalid','authenticated','authenticated',now(),'{}','{"app":"thepath","role":"admin","admin":true}' from (values(current_setting('thepath.writer_a')),(current_setting('thepath.writer_b')),(current_setting('thepath.reader_test'))) t(id);
-select set_config('thepath.doc','{"category":"opinion","title":"Transaction fixture","summary":"Never published outside this transaction","author":"Test","authorBio":"","cover":{"src":"data:image/png;base64,AA=="},"tags":[],"blocks":[{"type":"p","text":"Temporary body"}]}',true);
+select set_config('thepath.doc','{"category":"politics","title":"Transaction fixture","summary":"Never published outside this transaction","author":"Test","authorBio":"","cover":{"src":"data:image/png;base64,AA=="},"tags":[],"blocks":[{"type":"p","text":"Temporary body"}]}',true);
 select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('thepath.admin_test'),'role','authenticated')::text,true);
 set local role authenticated;
 do $$ begin

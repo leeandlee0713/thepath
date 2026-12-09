@@ -2,7 +2,7 @@ import {backend} from './backend.js';
 
 'use strict';
 const LEGACY_CATS={politics:['정치','POLITICS','권력과 제도, 그리고 그 사이의 사람들'],world:['국제','WORLD','국경 너머의 질서를 읽는 시선'],society:['사회','SOCIETY','우리가 함께 사는 방식에 대한 질문'],arts:['예술','ARTS','작품이 세상과 만나는 자리']};
-const CATS={opinion:['오피니언','OPINION',''],essay:['에세이','ESSAY',''],society:['사회','SOCIETY',''],culture:['문화','CULTURE',''],perspectives:['관점','PERSPECTIVES',''],criticism:['비평','CRITICISM',''],dialogue:['대화','DIALOGUE','']};
+const CATS={politics:['정치','POLITICS',''],society:['사회','SOCIETY',''],culture:['문화','CULTURE',''],sports:['스포츠','SPORTS','']};
 const categoryName=k=>(CATS[k]||LEGACY_CATS[k]||['칼럼','COLUMN']);
 const $=s=>document.querySelector(s), clone=o=>JSON.parse(JSON.stringify(o));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -99,7 +99,7 @@ function footer(){
 }
 function categoryBar(selected=''){
  const bar=el('nav','newspaper-categories');bar.setAttribute('aria-label','칼럼 카테고리');
- for(const [key,value]of Object.entries(CATS)){const a=link(value[1],'#/category/'+key);if(key===selected)a.setAttribute('aria-current','page');bar.append(a);}bar.append(link('THE ARCHIVE','#/archive'));return bar;
+ for(const [key,value]of Object.entries(CATS)){const a=link(value[1],'#/category/'+key);if(key===selected)a.setAttribute('aria-current','page');bar.append(a);}return bar;
 }
 function empty(title,sub,cta,href){const box=el('section','empty-state');add(box,el('span','empty-mark','＋'),el('h2','',title),sub?el('p','',sub):null,cta?link(cta,href,'btn primary'):null);return box;}
 function card(c,preview=false){
@@ -131,7 +131,7 @@ function home(category){
  if(loading){main.append(el('p','notice','칼럼을 불러오는 중입니다.'));return;}
  if(storageProblem){main.append(button('다시 불러오기',()=>refreshRecords()));return;}
  const columns=published(category),layout=el('div','editorial-layout'),lead=el('section','lead-column'),feed=el('section','column-feed');
- add(lead,el('h2','section-kicker',cat?cat[1]:'LEAD OPINION'));
+ add(lead,el('h2','section-kicker',cat?cat[1]:'LEAD COLUMN'));
  if(columns.length){const c=columns[0],title=el('h3','lead-title');title.append(link(c.title,'#/column/'+c.id));add(lead,title,el('p','lead-byline',c.author+' · '+minutes(c)+' MIN READ · '+date(c.publishedAt)));
   if(validImage(c.cover.src)){const photo=link('','#/column/'+c.id,'lead-image');photo.setAttribute('aria-label',c.title+' 읽기');photo.append(safeImage(c.cover.src,'mono',c.cover.caption||c.title,c.cover.posWide));lead.append(photo);}
   add(lead,el('p','lead-summary',c.summary),link('칼럼 읽기 →','#/column/'+c.id,'read-more'));
@@ -174,7 +174,7 @@ function searchPage(params){const q=params.get('q')||'',author=params.get('autho
 function modal(title,cls=''){const dialog=el('dialog',cls),head=el('div','modal-head'),heading=el('h2','',title),id='modal-'+uid();heading.id=id;dialog.setAttribute('aria-labelledby',id);const close=button('닫기',()=>dialog.close());add(head,heading,close);const content=el('div');add(dialog,head,content);const previous=document.activeElement;dialog.addEventListener('close',()=>{dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});});dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});document.body.append(dialog);return{dialog,content};}
 function confirmBox(title,text,yes='계속'){return new Promise(resolve=>{const{dialog,content}=modal(title);let accepted=false;add(content,el('p','modal-text',text),add(el('div','modal-actions'),button('취소',()=>dialog.close()),button(yes,()=>{accepted=true;dialog.close();},'primary')));dialog.addEventListener('close',()=>resolve(accepted),{once:true});dialog.showModal();});}
 function searchModal(){const{dialog,content}=modal('칼럼 검색');const label=el('label','field-label','검색어'),input=el('input','search-input');input.id='search-query';label.htmlFor=input.id;input.placeholder='제목, 필자, 해시태그';input.type='search';const results=el('div');function update(){results.replaceChildren(input.value.trim()?searchResults(input.value.trim()):el('p','hint','검색어를 입력해 주세요.'));}input.addEventListener('input',update);content.addEventListener('click',e=>{if(e.target.closest('a'))dialog.close();});add(content,label,input,results);update();dialog.showModal();input.focus();}
-function fresh(category){return{id:uid(),status:'draft',category:CATS[category]?category:'opinion',title:'',summary:'',author:'',authorBio:'',tags:[],cover:{src:'',caption:'',credit:'',grayscale:true,posCard:'center',posWide:'center'},blocks:[],readMinutes:1,createdAt:now(),updatedAt:now(),publishedAt:null};}
+function fresh(category){return{id:uid(),status:'draft',category:CATS[category]?category:'politics',title:'',summary:'',author:'',authorBio:'',tags:[],cover:{src:'',caption:'',credit:'',grayscale:true,posCard:'center',posWide:'center'},blocks:[],readMinutes:1,createdAt:now(),updatedAt:now(),publishedAt:null};}
 function field(label,key,value,oninput,options={}){const box=el('div','field'),top=el('div','field-top'),l=el('label','',label),input=el(options.area?'textarea':'input');l.htmlFor=key;input.id=key;input.value=value||'';if(!options.area)input.type='text';if(options.max)input.maxLength=options.max;input.placeholder=options.placeholder||'';if(options.required)input.setAttribute('aria-required','true');const counter=options.max?el('span','counter',count(input.value)+' / '+options.max):null;add(top,l,counter);const error=el('p','error');error.id=key+'-error';input.setAttribute('aria-describedby',error.id);input.addEventListener('input',()=>{if(counter)counter.textContent=count(input.value)+' / '+options.max;input.removeAttribute('aria-invalid');error.textContent='';oninput(input.value);});add(box,top,input,error);return box;}
 function showError(id,message){const target=document.getElementById(id),error=document.getElementById(id+'-error');if(error)error.textContent=message;if(target){target.setAttribute('aria-invalid','true');target.scrollIntoView({behavior:'smooth',block:'center'});target.focus({preventScroll:true});}toast(message);}
 function touch(){if(!editor)return;editor.changeVersion++;editor.dirty=true;editor.data.readMinutes=minutes(editor.data);$('#save-status')?.replaceChildren(document.createTextNode('저장되지 않은 변경사항'));refreshProgress();clearTimeout(previewTimer);previewTimer=setTimeout(renderPreview,120);}
