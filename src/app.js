@@ -2,8 +2,8 @@ import {backend} from './backend.js';
 import {createRichEditor,appendBody} from './rich-editor.js';
 
 'use strict';
-const LEGACY_CATS={politics:['정치','POLITICS','권력과 제도, 그리고 그 사이의 사람들'],world:['국제','WORLD','국경 너머의 질서를 읽는 시선'],society:['사회','SOCIETY','우리가 함께 사는 방식에 대한 질문'],arts:['예술','ARTS','작품이 세상과 만나는 자리']};
-const CATS={politics:['정치','POLITICS',''],society:['사회','SOCIETY',''],culture:['문화','CULTURE',''],sports:['스포츠','SPORTS','']};
+const LEGACY_CATS={politics:['정치','POLITICS','권력과 제도, 그리고 그 사이의 사람들'],world:['국제','WORLD','국경 너머의 질서를 읽는 시선'],society:['사회','SOCIETY','우리가 함께 사는 방식에 대한 질문'],arts:['예술','ARTS','작품이 세상과 만나는 자리'],culture:['문화','CULTURE','']};
+const CATS={politics:['정치','POLITICS',''],society:['사회','SOCIETY',''],sports:['스포츠','SPORTS',''],arts:['예술','ARTS','']};
 const categoryName=k=>(CATS[k]||LEGACY_CATS[k]||['칼럼','COLUMN']);
 const $=s=>document.querySelector(s), clone=o=>JSON.parse(JSON.stringify(o));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
